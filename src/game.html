@@ -1,274 +1,90 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1f5a4c">
-<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#ffe169">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="糸通し">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
 <title>針の糸通し</title>
 <style>
-:root{--mat:#1f5a4c;--deep:#123a31;--cream:#fff4dc;--thread:#ff4b3e;--ink:#1c2521}
+:root{--ink:#1b1b2f;--sub:#5d5d75;--red:#f0382b;--red2:#b8231a;--line:#e8e6ef}
 *{box-sizing:border-box;margin:0}
-html,body{height:100%;overflow:hidden;background:var(--mat);color:var(--cream);overscroll-behavior:none;
- font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;overflow:hidden;background:#ffe169;color:var(--ink);overscroll-behavior:none;
+ font-family:ui-rounded,"SF Pro Rounded","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #app{position:fixed;inset:0;overflow:hidden}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
-#hud{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 10px) 14px 0;display:flex;align-items:center;gap:14px;pointer-events:none;font-weight:700}
-#hud div{line-height:1.15}#hud small{display:block;font-size:12px;font-weight:400}
-#score,#stage,#btn{font-size:22px;font-variant-numeric:tabular-nums}
-#lives{margin-left:auto;display:flex;gap:5px}
-#lives i{width:18px;height:18px;border-radius:50%;background:repeating-linear-gradient(35deg,var(--thread) 0 3px,#c92f28 3px 5px)}
-#lives i.off{background:none;border:2px dashed rgba(255,244,220,.6)}
-#mute{pointer-events:auto;min-width:44px;height:44px;border:0;border-radius:12px;background:var(--deep);color:var(--cream);font:700 12px/1.2 inherit;font-family:inherit;padding:0 10px}
-#time{position:absolute;left:14px;right:14px;top:calc(env(safe-area-inset-top) + 62px);height:10px;border-radius:5px;background:var(--deep);overflow:hidden;pointer-events:none}
-#time i{display:block;height:100%;border-radius:5px;background:#ffe27a;transform-origin:left}
-#time.low i{background:var(--thread)}
-#hint{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 22px);text-align:center;pointer-events:none;font-weight:700;font-size:16px}
-#hint span{display:inline-block;background:var(--deep);padding:9px 16px;border-radius:12px}
-#msg{position:absolute;left:0;right:0;top:56%;text-align:center;pointer-events:none;font-size:34px;font-weight:800;opacity:0;-webkit-text-stroke:6px var(--deep);paint-order:stroke fill}
-#msg.on{animation:pop 1s ease-out}
-#msg small{display:block;font-size:18px;white-space:pre-line;line-height:1.35}
-#msg.gold{color:#ffd84d}
-#skip{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 66px);min-height:44px;padding:0 16px;border:2px solid var(--cream);border-radius:12px;background:var(--deep);color:var(--cream);font-family:inherit;font-size:15px;font-weight:700}
-@keyframes pop{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1.08)}25%,75%{opacity:1;transform:none}100%{opacity:0}}
-.sheet{position:absolute;left:0;right:0;bottom:0;padding:26px 24px calc(env(safe-area-inset-bottom) + 26px);background:var(--cream);color:var(--ink);border-radius:24px 24px 0 0;text-align:center}
-.sheet::before{content:"";position:absolute;left:18px;right:18px;top:9px;border-top:3px dashed var(--thread)}
-.sheet h1{font-size:32px;line-height:1.25}.sheet p{margin-top:8px;font-size:15px;line-height:1.65}
-.big{font-size:52px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
-.go{margin-top:16px;width:100%;max-width:340px;min-height:56px;border:0;border-radius:16px;background:#c92f28;color:#fff;font:800 20px inherit;font-family:inherit;font-size:20px;font-weight:800}
-.go:active{transform:translateY(2px)}
-button:focus-visible{outline:3px solid #1b74e8;outline-offset:3px}
+button{font-family:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #1b6cff;outline-offset:3px}
 [hidden]{display:none!important}
-#hud{white-space:nowrap}
-@media(max-width:360px){#hud{gap:9px;padding-left:10px;padding-right:10px}#hud small{font-size:11px}#score,#stage,#btn{font-size:18px}#lives{gap:3px}#lives i{width:14px;height:14px}#mute{padding:0 7px}#hint{font-size:14px}}
-@media(max-height:620px){.sheet h1{font-size:26px}.sheet p{font-size:14px;line-height:1.5}}
-@media(prefers-reduced-motion:reduce){#msg.on{animation-timing-function:steps(1,start)}}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.round{width:48px;height:48px;border-radius:50%;background:#fff;box-shadow:0 3px 0 rgba(27,27,47,.16);display:grid;place-items:center;flex:none}
+.round:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(27,27,47,.16)}
+.round .no{display:none}.round.off .no{display:inline}.round.off .yes{display:none}
+#hud{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 12px) 16px 0;pointer-events:none}
+#hud .round{position:absolute;right:16px;pointer-events:auto}
+#score{text-align:center;font-size:60px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums;color:#fff;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill}
+#score.small{font-size:42px;line-height:48px;-webkit-text-stroke-width:7px}
+#score.bump{animation:bump .25s ease-out}
+@keyframes bump{40%{transform:scale(1.18)}}
+#throwHud{position:absolute;left:16px;top:calc(env(safe-area-inset-top) + 12px);display:grid;gap:7px;justify-items:start;font-size:13px;font-weight:800;white-space:nowrap}
+#throwHud>div{background:#fff;border-radius:99px;padding:5px 11px;min-height:26px;display:flex;align-items:center;gap:5px;box-shadow:0 2px 0 rgba(27,27,47,.14)}
+#lives i{width:15px;height:15px;border-radius:50%;background:repeating-linear-gradient(35deg,#ff4b3e 0 3px,#c92f28 3px 5px)}
+#lives i.off{background:#dcdae4}
+.bt{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle,#6b430a 0 2px,#ffc22e 2.5px)}
+#time{position:absolute;left:50%;width:120px;margin-left:-60px;top:calc(env(safe-area-inset-top) + 80px);height:12px;border-radius:9px;background:var(--ink);padding:3px;overflow:hidden;pointer-events:none}
+#time i{display:block;height:100%;border-radius:5px;background:#fff;transform-origin:left}
+#time.low i{background:#ff6a5e}
+#hint{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 20px);text-align:center;pointer-events:none;font-weight:800;font-size:15px}
+#hint span{display:inline-block;background:var(--ink);color:#fff;padding:11px 18px;border-radius:99px}
+#skip{position:absolute;right:16px;top:calc(env(safe-area-inset-top) + 72px);min-height:44px;padding:0 16px;border-radius:99px;background:#fff;font-size:14px;font-weight:800;box-shadow:0 3px 0 rgba(27,27,47,.16)}
+#msg{position:absolute;left:0;right:0;top:57%;text-align:center;pointer-events:none;font-size:36px;font-weight:900;color:#fff;opacity:0;-webkit-text-stroke:8px var(--ink);paint-order:stroke fill}
+#msg.on{animation:pop 1s ease-out}
+#msg small{display:block;font-size:19px;white-space:pre-line;line-height:1.4;-webkit-text-stroke-width:6px}
+#msg.gold{color:#ffd84d}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1.08)}25%,75%{opacity:1;transform:none}100%{opacity:0}}
+#home{position:absolute;inset:0;pointer-events:none}
+#home .top{position:absolute;right:16px;top:calc(env(safe-area-inset-top) + 12px);pointer-events:auto}
+#home h1{position:absolute;left:20px;top:calc(env(safe-area-inset-top) + 14px);font-size:clamp(34px,11.5vw,50px);line-height:1.04;font-weight:900;letter-spacing:-.03em}
+.dock{position:absolute;left:0;right:0;bottom:0;padding:22px 18px calc(env(safe-area-inset-bottom) + 14px);background:#fff;border-radius:32px 32px 0 0;pointer-events:auto;display:grid;gap:12px;justify-items:center}
+.mode{width:100%;max-width:420px;min-height:78px;border-radius:24px;padding:12px 16px;display:flex;align-items:center;gap:14px;text-align:left;background:#f1eff7;box-shadow:0 5px 0 #d6d2e2}
+.mode b{display:block;font-size:23px;font-weight:900;line-height:1.25}.mode span span{font-size:14px;font-weight:600;color:var(--sub)}
+.mode .play{margin-left:auto}
+.mode.main{background:var(--red);color:#fff;box-shadow:0 5px 0 var(--red2)}.mode.main span span{color:#fff}
+.mode:active,.btn:active{transform:translateY(4px);box-shadow:none}
+.mode:disabled{opacity:.5}
+.link{min-height:44px;padding:0 16px;background:none;font-size:14px;font-weight:700;color:var(--sub)}
+.veil{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:rgba(27,27,47,.55)}
+#over{background:none;align-items:end;padding:0}
+.card{width:100%;max-width:350px;background:#fff;border-radius:32px;padding:28px 22px 20px;text-align:center;display:grid;gap:14px;animation:up .3s cubic-bezier(.2,.9,.3,1.2)}
+#over .card{max-width:480px;border-radius:32px 32px 0 0;padding-bottom:calc(env(safe-area-inset-bottom) + 20px)}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.card h2{font-size:24px;font-weight:900}.card p{font-size:15px;line-height:1.6;color:var(--sub);font-weight:600}
+.card #rank{justify-self:center;font-size:14px;font-weight:800;padding:5px 14px;border-radius:99px;background:#f1eff7;color:var(--ink)}
+.card #rank.rec{background:#ffd84d}
+#final{font-size:76px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.03em}#final small{font-size:24px;letter-spacing:0;margin-left:4px}
+dl{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--line);padding:12px 0}
+dt{font-size:12px;color:var(--sub);font-weight:600}dd{margin:3px 0 0;font-size:16px;font-weight:800;white-space:nowrap}
+.btn{width:100%;min-height:58px;border-radius:20px;font-size:19px;font-weight:900;background:#f1eff7;box-shadow:0 5px 0 #d6d2e2}
+.btn.main{background:var(--red);color:#fff;box-shadow:0 5px 0 var(--red2)}
+.row{display:flex;gap:12px;justify-content:center;align-items:center}
+@media(max-width:360px){#score{font-size:48px}#score.small{font-size:27px}#throwHud{font-size:12px}#hint{font-size:13px}#hint span{padding:10px 14px}dd{font-size:14px}}
+@media(max-height:620px){.mode{min-height:66px;padding:8px 16px}.dock{padding-top:16px;gap:10px}.mode b{font-size:20px}.card{gap:10px;padding-top:20px}#final{font-size:58px}.btn{min-height:52px}}
+@media(prefers-reduced-motion:reduce){#msg.on{animation-timing-function:steps(1,start)}.card,#score.bump{animation:none}}
 </style></head><body>
 <div id="app"><canvas id="c" aria-label="糸を針の穴に通すゲーム画面"></canvas>
-<div id="hud" hidden><div><small>ステージ</small><span id="stage">1</span></div><div><small>得点</small><span id="score">0</span></div>
-<div><small>ボタン</small><span id="btn">0/5</span></div>
-<div id="lives" role="img"></div><button id="mute" type="button"></button></div>
+<div id="hud" hidden><button class="round" id="pauseBtn" type="button" aria-label="一時停止"><svg width="22" height="22" viewBox="0 0 24 24" style="stroke-width:4"><path d="M8 5v14M16 5v14"/></svg></button>
+<div id="throwHud"><div id="stage"></div><div id="lives" role="img"></div><div><i class="bt"></i><span id="btn">0/5</span></div></div><div id="score">0</div></div>
 <div id="time" hidden><i></i></div><div id="hint" hidden><span></span></div><button id="skip" type="button" hidden>練習をスキップ</button><div id="msg" role="status"></div>
-<section class="sheet" id="title"><h1>針の糸通し</h1><p>毛糸玉をはじいて、腕と頭のすき間へ。<br>光っている穴をねらおう。<br>くるくる回してから投げるとカーブ！<br>最初に3回、練習できます。</p><p id="bestT"></p><button class="go" id="start" type="button">はじめる</button></section>
-<section class="sheet" id="over" hidden><p id="rank"></p><div class="big" id="final"></div><p id="detail"></p><button class="go" id="again" type="button">もう一度</button></section>
+<section id="home"><h1>針の<br>糸通し</h1>
+<button class="round top" type="button" data-mute><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.500V5.500L7.500 9.500z" fill="currentColor"/><path class="yes" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="no" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+<div class="dock"><p id="loadErr" hidden>針の画像を読み込めませんでした。ページを開き直してください。</p>
+<button class="mode main" id="goDive" type="button"><span><b>くぐる</b><span id="bestDive"></span></span><svg class="play" width="30" height="30" viewBox="0 0 24 24"><path d="M8 5.500v13l10.500-6.500z" fill="currentColor"/></svg></button>
+<button class="mode" id="goThrow" type="button"><span><b>投げる</b><span id="bestThrow"></span></span><svg class="play" width="30" height="30" viewBox="0 0 24 24"><path d="M8 5.500v13l10.500-6.500z" fill="currentColor"/></svg></button>
+<button class="link" id="drill" type="button">投げ方を練習する</button></div></section>
+<section class="veil" id="pause" hidden><div class="card"><h2>一時停止中</h2><button class="btn main" id="resume" type="button">つづける</button><button class="btn" type="button" data-home>ホームへ戻る</button>
+<div class="row"><button class="round" type="button" data-mute style="background:#f1eff7"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500V5.500L7.500 9.500z" fill="currentColor"/><path class="yes" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="no" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button></div></div></section>
+<section class="veil" id="revive" hidden><div class="card"><h2>まだいける！</h2><p>いま <strong id="reviveScore"></strong>。続きからは1回だけ使えます。</p><button class="btn main" id="goRevive" type="button">続きから</button><button class="btn" id="giveUp" type="button">終わりにする</button></div></section>
+<section class="veil" id="over" hidden><div class="card"><p id="rank"></p><div id="final"><span>0</span><small>点</small></div><dl id="detail"></dl><button class="btn main" id="again" type="button">もう一度</button><button class="btn" type="button" data-home>ホームへ</button></div></section>
 </div>
 <script type="text/plain" id="bgm">/*BGM*/</script>
 <script>/*LOGIC*/</script>
-<script>
-'use strict';
-const L=Logic,$=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
-const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const store={get(k){try{return localStorage.getItem('needle-thread:'+k)}catch{return null}},set(k,v){try{localStorage.setItem('needle-thread:'+k,v)}catch{}}};
-const v={w:0,h:0},N=26,unit=()=>Math.min(v.w/390,v.h/700,1.5);
-let mask,sprite,glow={},state='title',stage=1,score=0,lives=3,combo=0,passed=0,best=+store.get('best')||0,muted=store.get('muted')==='1';
-let left=0,done=0,stitched=[],buttons=0,item=null,clock=0,windNow=0,samples=[],spin=0,turn=0,fly=null,ori=L.IDENT,prev={x:0,y:0},practice=0,lastPower=null,gold='',since=0,parts=[],goldSprite,aura;
-let par=L.stageParams(1),target='left',t=0,cur,phaseT=0,result=null,pid=null,shake=0;
-const tip={x:0,y:0,vx:0,vy:0};let rope=[];
-
-function resize(){v.w=innerWidth;v.h=innerHeight;const d=Math.min(devicePixelRatio||1,2.5);cv.width=v.w*d;cv.height=v.h*d;g.setTransform(d,0,0,d,0,0);
-  pid=null;if(state==='fly'||state==='drop')state='aim';if(state!=='success')resetTip()}
-function anchor(){return{x:v.w*.5,y:v.h+30}}
-function resetTip(){const r=L.restPos(v),a=anchor();tip.x=r.x;tip.y=r.y;tip.vx=tip.vy=0;samples=[];spin=0;turn=0;fly=null;ori=L.rollBy(L.IDENT,.5,.35);prev={x:tip.x,y:tip.y};
-  rope=Array.from({length:N},(_,i)=>{const k=i/(N-1),x=r.x+(a.x-r.x)*k+Math.sin(k*9)*12,y=r.y+(a.y-r.y)*k;return{x,y,px:x,py:y}})}
-
-function prepare(img){
-  const w=img.naturalWidth,h=img.naturalHeight,c=document.createElement('canvas');c.width=w;c.height=h;
-  const q=c.getContext('2d',{willReadFrequently:true});q.drawImage(img,0,0);
-  const im=q.getImageData(0,0,w,h),p=im.data;mask=L.buildMask(p,w,h);const lb=mask.label;
-  // 白背景を透明にし、輪郭2pxの白にじみを除く
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,k=i*4;if(lb[i]){p[k+3]=0;continue}
-    let near=false;for(let b=-2;b<=2&&!near;b++)for(let a=-2;a<=2;a++){const X=x+a,Y=y+b;if(X>=0&&Y>=0&&X<w&&Y<h&&lb[Y*w+X]){near=true;break}}
-    if(near){const m=Math.min(p[k],p[k+1],p[k+2]),a=Math.max(0,Math.min(1,(250-m)/110));
-      if(a<1){p[k+3]=a*255;for(let j=0;j<3;j++)p[k+j]=a>.05?Math.max(0,(p[k+j]-(1-a)*255)/a):0}}
-    if(y>1141||(y>1128&&Math.abs(x-437)>(1142-y)*.3+2))p[k+3]=0}
-  q.putImageData(im,0,0);sprite=c;
-  // 金の針: 金属の部分だけを明るさに応じた金色へ。人物の部分は変えない
-  const c2=document.createElement('canvas');c2.width=w;c2.height=h;const q2=c2.getContext('2d'),G=[[52,28,4],[196,132,18],[255,214,74],[255,250,214]];
-  for(let y=330;y<h;y++){const f=Math.min(1,(y-330)/70);for(let x=0;x<w;x++){const k=(y*w+x)*4;if(!p[k+3])continue;
-    const l=(p[k]*.3+p[k+1]*.59+p[k+2]*.11)/255*2.999,i=l|0,e=l-i;for(let j=0;j<3;j++)p[k+j]=p[k+j]*(1-f)+(G[i][j]*(1-e)+G[i+1][j]*e)*f}}
-  q2.putImageData(im,0,0);goldSprite=c2;
-  const c3=document.createElement('canvas');c3.width=w;c3.height=h;const q3=c3.getContext('2d');q3.shadowColor='#ffd84d';q3.shadowBlur=38;q3.drawImage(c2,0,390,w,h-390,0,390,w,h-390);aura=c3;
-  for(const k in mask.holes){const o=mask.holes[k],e=document.createElement('canvas');e.width=w;e.height=200;const z=e.getContext('2d');
-    z.fillStyle='#ffe27a';for(const i of o.cells)z.fillRect(i%w,i/w|0,1,1);glow[k]=e}
-}
-
-let ac,bgmGain,bgmState='none';
-// BGM: 1周56.0327秒の曲。前後に余白を付けて切り出し、中間の1周ぶんだけを繰り返す
-const LOOP=56.03265306,LOOP_AT=.5;
-function audio(){try{ac=ac||new(window.AudioContext||webkitAudioContext)();if(ac.state!=='running'&&!document.hidden)ac.resume().catch(()=>{});
-  if(bgmState==='none'){bgmState='loading';const s=atob($('bgm').textContent.trim()),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);
-    ac.decodeAudioData(b.buffer,buf=>{const n=ac.createBufferSource();bgmGain=ac.createGain();bgmGain.gain.value=muted?0:.4;n.buffer=buf;n.loop=true;n.loopStart=LOOP_AT;n.loopEnd=LOOP_AT+LOOP;n.connect(bgmGain).connect(ac.destination);n.start(0,LOOP_AT);bgmState='playing'},()=>{bgmState='error'})}
-  }catch{}}
-addEventListener('pointerup',audio,true);addEventListener('click',audio,true);
-document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend().catch(()=>{});else ac.resume().catch(()=>{})});
-function beep(f,d=.12,type='triangle',at=0,vol=.2){if(muted)return;try{audio();
-  const o=ac.createOscillator(),a=ac.createGain(),s=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,s);a.gain.setValueAtTime(vol,s);a.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(a).connect(ac.destination);o.start(s);o.stop(s+d)}catch{}}
-function say(a,b=''){const m=$('msg');m.textContent=a;if(b){const s=document.createElement('small');s.textContent=b;m.append(s)}m.classList.toggle('gold',a.startsWith('金'));m.classList.remove('on');void m.offsetWidth;m.classList.add('on')}
-function hud(){$('stage').textContent=stage;$('score').textContent=score;$('lives').innerHTML=[0,1,2].map(i=>`<i class="${i<lives?'':'off'}"></i>`).join('');$('lives').setAttribute('aria-label','残り'+lives+'回');
-  $('btn').textContent=buttons+'/5';
-  if(practice){$('stage').textContent='練習';$('hint').firstChild.textContent='練習 '+practice+'/3　'+['左の穴へ、まっすぐはじこう','右の穴へ、強さを合わせよう','右に回して、穴の左へ投げよう'][practice-1];return}
-  $('hint').firstChild.textContent=(target==='left'?'左':'右')+'の穴へ、玉を上にはじこう'+(par.stitches>1?`（${done+1}/${par.stitches}）`:'')}
-function muteUI(){$('mute').textContent=muted?'音 オフ':'音 オン';$('mute').setAttribute('aria-pressed',String(!muted))}
-function titleBest(){$('bestT').textContent=best?'最高記録 '+best+'点':''}
-
-function begin(withPractice){stage=1;score=0;lives=3;buttons=0;combo=0;passed=0;since=0;gold='';parts=[];lastPower=null;practice=withPractice?1:0;
-  $('title').hidden=$('over').hidden=true;$('hud').hidden=$('hint').hidden=false;$('time').hidden=!!practice;$('skip').hidden=!practice;beep(520);if(practice)drill();else next()}
-// 練習: 針は動かず、ミス・時間・得点なし
-function drill(){par=L.stageParams(1);target=practice===2?'right':'left';state='aim';result=null;t=0;clock=0;left=par.time;done=0;stitched=[];item=null;pid=null;combo=0;resetTip();hud()}
-function nextDrill(){practice++;if(practice>3)startReal();else drill()}
-function startReal(){practice=0;combo=0;passed=0;score=0;lastPower=null;$('skip').hidden=true;$('time').hidden=false;next();say('本番スタート！')}
-function next(){par=L.stageParams(stage);target=stage===1?'left':stage===2?'right':Math.random()<.5?'left':'right';state='aim';result=null;t=Math.random()*(stage>1?6:0);clock=0;left=par.time;done=0;stitched=[];pid=null;resetTip();
-  item=stage>1?L.itemPos(v,target==='left'?-1:1):null;
-  gold=L.goldRoll(Math.random(),since,stage);since=gold?0:since+1;hud();
-  const w=[];if(par.stitches>1)w.push(par.stitches+'回続けて縫おう');if(par.wind)w.push('風に注意');if(par.scissors)w.push('はさみに注意');
-  if(gold){say(gold==='needle'?'金の針！':'金の糸！',(gold==='needle'?'通すと +300':'得点2倍')+(w.length?'\n'+w.join('・'):''));[784,988,1175,1568].forEach((f,i)=>beep(f,.22,'sine',i*.07,.18))}
-  else if(w.length)say('ステージ '+stage,w.join('・'))}
-function burst(x,y,n){if(calm)return;for(let i=0;i<n;i++){const a=Math.random()*6.283,q=80+Math.random()*260;parts.push({x,y,vx:Math.cos(a)*q,vy:Math.sin(a)*q-120,life:.7+Math.random()*.6,r:3+Math.random()*5,a})}}
-function star(x,y,r,o){g.save();g.translate(x,y);g.globalAlpha=o;g.fillStyle='#fff3b0';g.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,q=i%2?r*.28:r;g.lineTo(Math.cos(a)*q,Math.sin(a)*q)}g.fill();g.restore()}
-function miss(text,sub=''){combo=0;lives--;state='miss';phaseT=0;pid=null;shake=calm?0:1;say(text,sub);tip.vx=(Math.random()<.5?-1:1)*(70+Math.random()*60);tip.vy=-260;beep(170,.28,'sawtooth',0,.09);navigator.vibrate?.([40,40,40]);hud()}
-const RANKS=[[15,'針の神'],[10,'糸通し名人'],[6,'仕立て屋'],[3,'お針子'],[0,'見習い']];
-function end(){state='over';const rec=score>best;if(rec){best=score;store.set('best',best)}
-  $('hud').hidden=$('hint').hidden=$('time').hidden=true;$('over').hidden=false;$('final').textContent=score+'点';$('rank').textContent=rec?'最高記録を更新！':'最高記録 '+best+'点';$('detail').textContent='称号「'+RANKS.find(r=>stage>=r[0])[1]+'」　ステージ '+stage+'・'+passed+'回通した'}
-// 指を離した瞬間の速さと向きで投げる
-function release(e){
-  const last=samples[samples.length-1],from=samples.find(q=>last.t-q.t<=(spin?55:100))||last,dt=(last.t-from.t)/1000;
-  const vel=dt>.004&&e.timeStamp-last.t<120?{x:(last.x-from.x)/dt,y:(last.y-from.y)/dt}:{x:0,y:0};
-  const start={x:tip.x,y:tip.y},land=L.throwLanding(start,vel,v);
-  if(!land){resetTip();if(vel.y)say('上へ、もっと勢いよく！');return}
-  const u=unit(),p=L.pose(par,t+L.FLIGHT,v),o=mask.holes[target],hole=L.toScreen(p,o.cx,o.cy);
-  land.x+=windAt(clock+L.FLIGHT)*1.4;
-  if(spin)fly={start,spin,...L.curveThrow(land,hole,spin,u,par.assist*u)};
-  else{const e=L.assist(land,hole,par.assist*u);fly={start,spin,raw:{...land},aim:e,land:e}}
-  state='fly';phaseT=0;beep(420,.1);beep(620,.14,'triangle',.06);navigator.vibrate?.(12)}
-function advice(){const o=mask.holes[target],h=L.toScreen(cur,o.cx,o.cy),dx=fly.raw.x-h.x,dy=fly.raw.y-h.y;
-  return Math.abs(dy)>Math.abs(dx)?(dy>0?'もう少し強く':'もう少し弱く'):(dx>0?'もう少し左へ':'もう少し右へ')+(fly.spin?'\n'+(fly.spin>0?'右回しは右へ曲がるよ':'左回しは左へ曲がるよ'):'')}
-function landed(){
-  cur=L.pose(par,t,v);tip.x=fly.land.x;tip.y=fly.land.y;phaseT=0;
-  const q=L.toImage(cur,tip.x,tip.y);result=L.judge(mask,q.x,q.y,target,2/cur.s);
-  if(practice){const o=mask.holes[target];lastPower=L.power(fly.raw,L.restPos(v),L.toScreen(cur,o.cx,o.cy).y);
-    if(result.result==='success'){state='success';result.at=q;say(fly.spin?'ナイスカーブ！':'その調子！',practice===3&&!fly.spin?'回してから投げると、本番で +100':fly.spin?'本番では +100':'');[660,880,1175].forEach((f,i)=>beep(f,.18,'triangle',i*.08))}
-    else{state='drop';tip.vx=(fly.land.x-fly.start.x)*.5;tip.vy=-120;say('おしい！',advice())}return}
-  if(result.result==='outside'){state='drop';tip.vx=(fly.land.x-fly.start.x)*.5;tip.vy=-120;say('おしい！',advice());return}
-  if(result.result==='success'){combo++;passed++;done++;const ring=L.ringBonus(result.precision,L.ringScale(clock)),g0=gold==='needle'&&done<par.stitches?'':gold,add=L.total({base:L.scoreFor(result.precision,combo,Math.max(0,left/par.time)),ring,curve:!!fly.spin,combo,gold:g0});
-    score+=add;state='success';result.at=q;
-    const more=[];if(fly.spin)more.push('カーブ +100');if(combo>1)more.push(combo+'連続');
-    say(g0?(g0==='needle'?'金の針ボーナス！':'金の糸で2倍！'):combo===5?'フィーバー！ 得点2倍':fly.spin?'ナイスカーブ！':result.precision>.8?'ど真ん中！':ring>=30?'すごい！':'通った！','+'+add+(more.length?'\n'+more.join('　'):''));
-    if(g0){burst(tip.x,tip.y,46);[1047,1319,1568,2093].forEach((f,i)=>beep(f,.3,'sine',.25+i*.07,.18))}else if(fly.spin)burst(tip.x,tip.y,16);[660,880,1175].forEach((f,i)=>beep(f,.18,'triangle',i*.08));navigator.vibrate?.(25);hud()}
-  else if(result.result==='wrong')miss('逆の穴！');else miss('はずれ！',advice())}
-
-const windAt=c=>par.wind?Math.sin(c*1.3)*par.wind*Math.min(v.w/390,1.5):0;
-let grab={x:0,y:0};
-function drag(e){tip.x=Math.max(24,Math.min(v.w-24,e.clientX+grab.x));tip.y=Math.max(v.h*.58,Math.min(v.h*.94,e.clientY+grab.y));
-  samples.push({x:e.clientX,y:e.clientY,t:e.timeStamp});while(samples.length&&e.timeStamp-samples[0].t>1500)samples.shift();
-  turn=L.spinTurn(samples);const s=L.spinDir(samples);if(s&&s!==spin){spin=s;beep(880,.1);beep(1175,.12,'triangle',.07)}}
-cv.addEventListener('pointerdown',e=>{if(state!=='aim'||pid!==null)return;e.preventDefault();pid=e.pointerId;try{cv.setPointerCapture(pid)}catch{}samples=[];spin=0;grab={x:tip.x-e.clientX,y:tip.y-e.clientY};drag(e)});
-cv.addEventListener('pointermove',e=>{if(e.pointerId===pid&&state==='aim')drag(e)});
-cv.addEventListener('pointerup',e=>{if(e.pointerId!==pid)return;pid=null;if(state==='aim')release(e)});
-cv.addEventListener('pointercancel',e=>{if(e.pointerId===pid){pid=null;if(state==='aim')resetTip()}});
-cv.addEventListener('contextmenu',e=>e.preventDefault());
-$('start').onclick=()=>begin(true);$('again').onclick=()=>begin(false);$('skip').onclick=startReal;
-$('mute').onclick=()=>{muted=!muted;store.set('muted',muted?'1':'0');muteUI();if(bgmGain)bgmGain.gain.setTargetAtTime(muted?0:.4,ac.currentTime,.05);beep(700)};
-addEventListener('resize',resize);
-
-const ballR=()=>{const big=27*unit(),small=12*(cur?cur.s:1),k=state==='fly'?Math.min(1,phaseT/L.FLIGHT):state==='aim'?0:1;return big+(small-big)*k};
-const laneY=()=>v.h*.32+150*Math.min(v.w/390,v.h/700,1.5);
-function step(dt){
-  phaseT+=dt;if(state!=='success'&&state!=='miss'&&state!=='over')t+=dt;
-  const live=state==='aim'||state==='fly'||state==='drop';
-  if(live)clock+=dt;windNow=live?windAt(clock):0;
-  for(const q of parts){q.vy+=520*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.life-=dt}parts=parts.filter(q=>q.life>0);
-  if(state==='success'){const p=L.toScreen(cur,result.at.x,result.at.y);tip.x=p.x;tip.y=p.y;
-    if(!practice&&done<par.stitches){if(phaseT>.8){stitched.push({at:result.at,side:target});target=target==='left'?'right':'left';state='aim';result=null;resetTip();hud()}}
-    else if(phaseT>1.25){if(practice)nextDrill();else{stage++;next()}}}
-  else if(state==='fly'){
-    const k=Math.min(1,phaseT/L.FLIGHT),q=L.flightPos(fly.start,fly.aim,fly.land,1-(1-k)**1.4,v.h*.07);tip.x=q.x;tip.y=q.y;
-    if(item&&Math.hypot(tip.x-item.x,tip.y-item.y)<36*unit()){item=null;score+=30;left=Math.min(par.time,left+1);const c=L.collect(buttons,lives);buttons=c.buttons;lives=c.lives;say(c.healed?'糸が1つ回復！':'ボタン +30');beep(990,.12);beep(1320,.16,'triangle',.08);hud()}
-    if(par.scissors&&L.ropeHit([tip,...rope.slice(1)],L.scissorX(par,clock,v.w),laneY(),17))miss('切られた！');
-    else if(k>=1)landed()}
-  else if(state==='miss'||state==='drop'){tip.vy+=1300*dt;tip.x+=tip.vx*dt;tip.y+=tip.vy*dt;
-    if(state==='drop'&&phaseT>(practice?1.1:.6)){if(practice)nextDrill();else{state='aim';result=null;resetTip()}}
-    else if(state==='miss'&&phaseT>1.1){if(lives<=0)end();else{state='aim';result=null;left=par.time;clock=0;resetTip()}}}
-  if(!practice&&(state==='aim'||state==='drop')){left-=dt;if(left<=0){left=0;miss('時間切れ！')}}
-  // 進んだ距離 ÷ 半径 だけ、進む向きへ転がす
-  if(state!=='success'){const r=ballR()/(spin?.3:1);ori=L.rollBy(ori,(tip.x-prev.x)/r,(tip.y-prev.y)/r,spin?spin*15*dt:0)}prev.x=tip.x;prev.y=tip.y;
-  shake=Math.max(0,shake-dt*2.5);
-  const end0=anchor(),seg=Math.max(v.h*.2,Math.hypot(tip.x-end0.x,tip.y-end0.y))*1.05/(N-1);
-  for(let i=1;i<N-1;i++){const p=rope[i],x=p.x,y=p.y;p.x+=(p.x-p.px)*.93;p.y+=(p.y-p.py)*.93+700*dt*dt;p.px=x;p.py=y}
-  for(let j=0;j<16;j++){rope[0].x=tip.x;rope[0].y=tip.y;rope[N-1].x=end0.x;rope[N-1].y=end0.y;
-    for(let i=1;i<N;i++){const a=rope[i-1],b=rope[i],dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy)||1,f=(l-seg)/l/2;a.x+=dx*f;a.y+=dy*f;b.x-=dx*f;b.y-=dy*f}}
-  rope[0].x=tip.x;rope[0].y=tip.y;
-}
-const yarn=()=>gold==='thread'?['#ffc22e','#c98a16','#8a5a12','#fff3b0']:L.isFever(combo)?['#ff5fa8','#c42f77','#7a1746','#ffd3e6']:['#ff4b3e','#b8281f','#7d1713','#ffc9bf'];
-function strand(pts){if(pts.length<2)return;const path=()=>{g.beginPath();g.moveTo(pts[0].x,pts[0].y);for(let i=1;i<pts.length-1;i++)g.quadraticCurveTo(pts[i].x,pts[i].y,(pts[i].x+pts[i+1].x)/2,(pts[i].y+pts[i+1].y)/2);const e=pts[pts.length-1];g.lineTo(e.x,e.y)};
-  g.lineCap=g.lineJoin='round';g.setLineDash([]);path();g.strokeStyle=yarn()[2];g.lineWidth=6;g.stroke();path();g.strokeStyle=yarn()[0];g.lineWidth=4;g.stroke();
-  path();g.setLineDash([2,5]);g.strokeStyle='#ffa79a';g.lineWidth=1.6;g.stroke();g.setLineDash([])}
-function mat(){g.fillStyle='#1f5a4c';g.fillRect(0,0,v.w,v.h);const s=v.w/13;for(let i=0;i*s<Math.max(v.w,v.h);i++){g.strokeStyle=i%5?'rgba(255,244,220,.07)':'rgba(255,244,220,.2)';g.lineWidth=1;g.beginPath();const a=Math.round(i*s)+.5;g.moveTo(a,0);g.lineTo(a,v.h);g.moveTo(0,a);g.lineTo(v.w,a);g.stroke()}}
-function behind(o,side,e){const dir=side==='left'?-1:1,n=24,pts=[];for(let i=0;i<=n*e;i++){const a=i/n;pts.push(L.toScreen(cur,o.x+dir*(a*70+Math.sin(a*7)*16),o.y-a*165+Math.sin(a*3.1)*18))}strand(pts);return pts[pts.length-1]}
-// 球面に巻いた糸を ori で回し、手前側だけ描く
-const WRAPS=[];for(const [ax,ay,az] of [[1,0,0],[0,1,0],[.58,.58,.58]]){const n=[ax,ay,az],u0=ax>.9?[0,1,0]:[1,0,0],d=n[0]*u0[0]+n[1]*u0[1]+n[2]*u0[2];let u=u0.map((q,i)=>q-d*n[i]);const l=Math.hypot(...u);u=u.map(q=>q/l);
-  const w=[n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]];
-  for(const h of [-.36,-.18,0,.18,.36]){const R=Math.sqrt(1-h*h),c=[];for(let i=0;i<=26;i++){const a=i/26*6.2832;c.push([0,1,2].map(k=>n[k]*h+R*(u[k]*Math.cos(a)+w[k]*Math.sin(a))))}WRAPS.push({c,light:h===0})}}
-// 回転の向きを示す2本の矢印。カーブ成立前は薄く、成立すると黄色
-function drawSpinArrows(r){const amt=spin?1:pid!==null?Math.min(1,Math.abs(turn)/7.5):0;if(state==='success'||amt<.2)return;
-  const d=spin||Math.sign(turn),R=r*1.5,q=calm?0:clock*4*d,hd=Math.max(5,r*.42);g.lineCap=g.lineJoin='round';g.globalAlpha=spin?1:amt*.7;
-  for(const [col,w] of [['#123a31',Math.max(5,r*.36)],[spin?'#ffe27a':'#fff4dc',Math.max(2.5,r*.17)]]){g.strokeStyle=col;g.lineWidth=w;
-    for(const o of [0,Math.PI]){const a0=q+o,a1=a0+d*2.05,x=Math.cos(a1)*R,y=Math.sin(a1)*R,dir=a1+d*(Math.PI/2+.18);
-      g.beginPath();g.arc(0,0,R,a0,a1,d<0);g.stroke();
-      g.beginPath();g.moveTo(x-Math.cos(dir-.65)*hd,y-Math.sin(dir-.65)*hd);g.lineTo(x,y);g.lineTo(x-Math.cos(dir+.65)*hd,y-Math.sin(dir+.65)*hd);g.stroke()}}
-  g.globalAlpha=1}
-function drawBall(x,y,r){const y4=yarn();g.save();g.translate(x,y);
-  if(gold==='thread'){g.globalAlpha=.35;g.fillStyle='#ffe27a';g.beginPath();g.arc(0,0,r*1.5,0,7);g.fill();g.globalAlpha=1}
-  drawSpinArrows(r);
-  g.beginPath();g.arc(0,0,r,0,7);g.fillStyle=y4[0];g.fill();g.lineCap='round';
-  for(const w of WRAPS){g.beginPath();let on=false;for(const q of w.c){const s=L.spinPoint(ori,q);if(s[2]>0){on?g.lineTo(s[0]*r,s[1]*r):g.moveTo(s[0]*r,s[1]*r);on=true}else on=false}
-    g.strokeStyle=w.light?y4[3]:y4[1];g.lineWidth=Math.max(1,r*(w.light?.1:.085));g.stroke()}
-  g.globalAlpha=.3;g.fillStyle='#fff4dc';g.beginPath();g.ellipse(-r*.35,-r*.42,r*.3,r*.17,-.6,0,7);g.fill();g.globalAlpha=1;
-  g.strokeStyle=y4[2];g.lineWidth=Math.max(1.2,r*.08);g.beginPath();g.arc(0,0,r,0,7);g.stroke();g.restore()}
-// 練習用の手本(点線と指)と勢いメーター
-function drawGuide(){const u=unit();
-  if(state==='aim'&&pid===null){const r=L.restPos(v),o=mask.holes[target],h=L.toScreen(cur,o.cx,o.cy),q=calm?1:(clock%1.9)/1.9,curve=practice===3;
-    const A=curve?{x:h.x-100*u,y:h.y}:h,e={x:r.x+(A.x-r.x)*.42,y:r.y+(A.y-r.y)*.42};
-    const tr=k=>L.flightPos(r,A,h,k,0),E=curve?tr(.93):e,B=curve?tr(.85):r;
-    g.lineCap='round';for(const [c,w] of [['#123a31',9],['#fff4dc',5]]){g.strokeStyle=c;g.lineWidth=w;g.setLineDash([1,12]);g.beginPath();if(curve){for(let i=2;i<=19;i++){const c=tr(i*.93/19);i===2?g.moveTo(c.x,c.y):g.lineTo(c.x,c.y)}}else{g.moveTo(r.x,r.y-36*u);g.lineTo(e.x,e.y)}g.stroke()}g.setLineDash([]);g.lineWidth=4;
-    const a=Math.atan2(E.y-B.y,E.x-B.x);g.beginPath();g.moveTo(E.x-Math.cos(a-.6)*16,E.y-Math.sin(a-.6)*16);g.lineTo(E.x,E.y);g.lineTo(E.x-Math.cos(a+.6)*16,E.y-Math.sin(a+.6)*16);g.stroke();
-    if(curve){g.beginPath();g.arc(r.x,r.y,42*u,-2.6,1.9);g.stroke();const b=1.9,X=r.x+Math.cos(b)*42*u,Y=r.y+Math.sin(b)*42*u;g.beginPath();g.moveTo(X+13,Y-8);g.lineTo(X,Y);g.lineTo(X+11,Y+11);g.stroke()}
-    if(!calm){let x,y,al=1;if(curve&&q<.62){const b=q/.62*12.57-1.57;x=r.x+Math.cos(b)*42*u;y=r.y+Math.sin(b)*42*u}
-      else{const k0=curve?(q-.62)/.38:q,k=k0*k0;x=r.x+(e.x-r.x)*k;y=r.y+(e.y-r.y)*k;al=1-Math.max(0,k0-.75)*4}
-      g.globalAlpha=.75*al;g.fillStyle='#fff4dc';g.beginPath();g.arc(x,y,15*u,0,7);g.fill();g.globalAlpha=.9*al;g.strokeStyle='#123a31';g.lineWidth=2;g.stroke();g.globalAlpha=1}}
-  if(lastPower!==null){const W=200*u,x=v.w/2-W/2,y=v.h*.68,pos=Math.max(0,Math.min(1,lastPower/2));
-    g.fillStyle='#123a31';g.beginPath();g.roundRect?g.roundRect(x-14,y-27,W+28,54,12):g.rect(x-14,y-27,W+28,54);g.fill();
-    g.fillStyle='#5f8f82';g.fillRect(x,y+5,W,10);g.fillStyle='#ffe27a';g.fillRect(x+W*.41,y+5,W*.18,10);
-    g.fillStyle='#fff4dc';g.font='700 12px "Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif';g.textAlign='left';g.fillText('弱い',x,y-7);g.textAlign='center';g.fillText('ちょうどいい',v.w/2,y-7);g.textAlign='right';g.fillText('強い',x+W,y-7);
-    g.fillStyle='#ff4b3e';g.strokeStyle='#fff4dc';g.lineWidth=2.5;g.beginPath();g.arc(x+W*pos,y+10,8,0,7);g.fill();g.stroke()}}
-function drawRing(){const o=mask.holes[target],c=L.toScreen(cur,o.cx,o.cy),R=o.max*cur.s*1.5,k=L.ringScale(clock);g.lineWidth=2;g.strokeStyle='rgba(255,244,220,.9)';g.beginPath();g.arc(c.x,c.y,R,0,7);g.stroke();g.lineWidth=3;g.strokeStyle=k<.45?'#ff4b3e':k<.75?'#ffc22e':'#fff4dc';g.beginPath();g.arc(c.x,c.y,R*k,0,7);g.stroke()}
-function drawButton(b){g.save();g.translate(b.x,b.y+(calm?0:Math.sin(clock*4)*3));g.fillStyle='#8a5a12';g.beginPath();g.arc(0,2,16,0,7);g.fill();g.fillStyle='#ffc22e';g.beginPath();g.arc(0,0,16,0,7);g.fill();g.strokeStyle='#c98a16';g.lineWidth=2;g.beginPath();g.arc(0,0,11,0,7);g.stroke();g.fillStyle='#6b430a';for(const [x,y] of [[-4,-4],[4,-4],[-4,4],[4,4]]){g.beginPath();g.arc(x,y,2.1,0,7);g.fill()}g.restore()}
-function drawScissors(){const x=L.scissorX(par,clock,v.w),y=laneY(),dir=Math.sin(clock*par.cutSpeed)>=0?1:-1,o=.16+.2*Math.abs(Math.sin(clock*7));
-  g.strokeStyle='rgba(255,244,220,.55)';g.lineWidth=2;g.setLineDash([7,8]);g.beginPath();g.moveTo(0,y);g.lineTo(v.w,y);g.stroke();g.setLineDash([]);
-  g.save();g.translate(x,y);g.scale(dir,1);for(const s of [1,-1]){g.save();g.rotate(s*o);g.fillStyle='#e9eef0';g.strokeStyle='#26302d';g.lineWidth=1.5;g.beginPath();g.moveTo(-6,-3.5);g.lineTo(30,-1);g.lineTo(30,1);g.lineTo(-6,4);g.closePath();g.fill();g.stroke();g.strokeStyle='#26302d';g.lineWidth=8;g.beginPath();g.ellipse(-20,0,11,7,0,0,7);g.stroke();g.strokeStyle='#ff4b3e';g.lineWidth=5;g.stroke();g.restore()}
-  g.fillStyle='#26302d';g.beginPath();g.arc(0,0,3,0,7);g.fill();g.restore()}
-function draw(){
-  mat();
-  if(state==='title'||state==='over'){const s=Math.min(v.h*.6/1168,v.w/420);cur={x:v.w/2,y:v.h*.045+105*s,s,rot:calm?0:Math.sin(t*1.2)*.04}}
-  else if(state==='aim'||state==='fly'||state==='drop'||!cur)cur=L.pose(par,t,v);
-  const sx=Math.sin(shake*40)*shake*7,place=()=>{g.translate(cur.x+sx,cur.y);g.rotate(cur.rot);g.scale(cur.s,cur.s);g.translate(-L.PIVOT.x,-L.PIVOT.y)};
-  if(windNow){g.strokeStyle='rgba(255,244,220,.75)';g.lineWidth=2.5;g.lineCap='round';for(let i=0;i<9;i++){const l=windNow*1.4+Math.sign(windNow)*14,y=v.h*(.14+i*.085),x=((i*97+clock*windNow*5)%(v.w+80)+v.w+80)%(v.w+80)-40;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+l/2,y-7,x+l,y);g.stroke()}}
-  for(const o of stitched)behind(o.at,o.side,1);
-  // 通った糸は腕の後ろを回って外へ出る
-  if(state==='success'){const b=behind(result.at,target,1-(1-Math.min(1,phaseT/.55))**3);drawBall(b.x,b.y,12*cur.s)}
-  g.save();place();const gn=gold==='needle'&&state!=='title'&&state!=='over';if(gn){g.globalAlpha=calm?.8:.65+.35*Math.sin(performance.now()/260);g.drawImage(aura,0,0);g.globalAlpha=1}
-  g.drawImage(gn?goldSprite:sprite,0,0);
-  if(state==='aim'||state==='fly'){g.globalAlpha=calm?.8:.72+.2*Math.sin(performance.now()/220);g.drawImage(glow[target],0,0);g.globalAlpha=1}
-  g.restore();
-  if(state==='title'||state==='over')return;
-  if(gn)for(let i=0;i<7;i++){const b=(performance.now()/1000*.7+i*.37)%1,p=L.toScreen(cur,437+Math.sin(i*2.4)*20,430+i*85);star(p.x,p.y,(calm?9:15*Math.sin(b*Math.PI))*unit(),.95)}
-  if(item&&state!=='success')drawButton(item);if(state==='aim'||state==='fly')drawRing();
-  const tb=$('time');tb.firstChild.style.transform='scaleX('+Math.max(0,left/par.time)+')';tb.classList.toggle('low',left<3);
-  strand(rope);
-  if(par.scissors&&state!=='success')drawScissors();
-  if(state!=='success'){drawBall(tip.x,tip.y,ballR())}
-  if(practice)drawGuide();
-  for(const q of parts)star(q.x,q.y,q.r,Math.min(1,q.life*2));
-}
-let last=0;function frame(now){let dt=Math.min(.05,(now-last)/1000||0);last=now;while(dt>0){const d=Math.min(dt,1/90);step(d);dt-=d}draw();requestAnimationFrame(frame)}
-const img=new Image();img.onload=()=>{prepare(img);resize();muteUI();titleBest();requestAnimationFrame(frame)};
-img.onerror=()=>{$('bestT').textContent='針の画像を読み込めませんでした。ページを開き直してください。';$('start').disabled=true};
-img.src='/*IMAGE*/';
-</script></body></html>
+<script>/*APP*/</script></body></html>
