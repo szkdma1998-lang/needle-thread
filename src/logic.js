@@ -77,12 +77,23 @@ function throwLanding(from,vel,v){const up=-vel.y,sp=Math.hypot(vel.x,vel.y);
 // 穴の近くなら中心へ引き寄せる
 function assist(p,hole,r){const dx=p.x-hole.x,dy=p.y-hole.y,d=Math.hypot(dx,dy);
   if(d>=r)return{x:p.x,y:p.y};const k=d/r;return{x:hole.x+dx*k,y:hole.y+dy*k}}
-// 円を描いた向き 1=右回り -1=左回り 0=なし
-function spinDir(pts){let sum=0,pa=null,l=pts[0];
+// 描いた円の回転量(ラジアン、右回りが正)
+function spinTurn(pts){let sum=0,pa=null,l=pts[0];
   for(const q of pts){const dx=q.x-l.x,dy=q.y-l.y;if(Math.hypot(dx,dy)<4)continue;const a=Math.atan2(dy,dx);
     if(pa!==null){let d=a-pa;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;sum+=d}pa=a;l=q}
-  return Math.abs(sum)>7.5?Math.sign(sum):0}
-const flightPos=(s,e,p,bow,lift)=>({x:s.x+(e.x-s.x)*p+(p>0?bow*Math.sin(Math.PI*p):0),y:s.y+(e.y-s.y)*p-(p>0?lift*Math.sin(Math.PI*p):0)});
+  return sum}
+// カーブの向き 1=右回り -1=左回り 0=なし
+const spinDir=pts=>{const a=spinTurn(pts);return Math.abs(a)>7.5?Math.sign(a):0};
+// aim=はじいた向きの先、land=実際の着地点。aim へまっすぐ出て、進むほど land 側へ曲がる
+const flightPos=(s,aim,land,p,lift)=>({x:s.x+(aim.x-s.x)*p+(land.x-aim.x)*p*p,y:s.y+(aim.y-s.y)*p+(land.y-aim.y)*p*p-(p>0?lift*Math.sin(Math.PI*p):0)});
+// カーブ: 回した側へ 45〜140u 曲がる。穴の反対側をねらうほど大きく曲がって入る
+function curveThrow(S,hole,spin,u,r){const need=(hole.x-S.x)*spin,min=45*u,aim={x:S.x,y:S.y};
+  let bend=Math.min(need,140*u);
+  if(need<min){aim.x-=spin*Math.min(min-need,min);bend=min}
+  const raw={x:aim.x+spin*bend,y:S.y},land=assist(raw,hole,r);
+  if((land.x-aim.x)*spin<30*u)land.x=aim.x+spin*30*u;
+  return{aim,raw,land}}
+const itemPos=(v,side)=>({x:v.w/2+side*80*Math.min(v.w/390,v.h/700,1.5),y:v.h*.52});
 const ringScale=t=>.6+.4*Math.cos(t*3.2);
 const ringBonus=(precision,ring)=>1-precision<=ring?Math.round((1-ring)*75):0;
 // ---- 玉の回転(3x3行列)。手前の面が動く向き(dx,dy)へ転がり、dz は画面上の右回り ----
@@ -92,12 +103,10 @@ function rollBy(m,dx,dy,dz=0){const a=Math.hypot(dx,dy,dz);if(a<1e-9)return m;
   const x=-dy/a,y=dx/a,z=dz/a,c=Math.cos(a),s=Math.sin(a),k=1-c,
   r=[c+x*x*k,x*y*k-z*s,x*z*k+y*s,y*x*k+z*s,c+y*y*k,y*z*k-x*s,z*x*k-y*s,z*y*k+x*s,c+z*z*k],o=[];
   for(let i=0;i<3;i++)for(let j=0;j<3;j++)o.push(r[i*3]*m[j]+r[i*3+1]*m[3+j]+r[i*3+2]*m[6+j]);return o}
-// 右回りは一度左へふくらみ、右へ曲がって穴へ向かう
-const curveBow=(spin,u)=>spin?-spin*95*u:0;
 const power=(land,rest,holeY)=>(rest.y-land.y)/(rest.y-holeY);
 function goldRoll(rnd,since,stage){if(stage<2)return'';if(rnd<.12)return'needle';if(rnd<.28)return'thread';
   return since>=5?(rnd<.6?'thread':'needle'):''}
 const total=o=>(o.base+(o.ring+(o.curve?100:0))*(isFever(o.combo)?2:1))*(o.gold==='thread'?2:1)+(o.gold==='needle'?300:0);
-const api={IDENT,spinPoint,rollBy,curveBow,power,goldRoll,total,FLIGHT,restPos,throwLanding,assist,spinDir,flightPos,ringScale,ringBonus,PIVOT,buildMask,judge,scoreFor,isFever,collect,scissorX,ropeHit,stageParams,pose,toScreen,toImage};
+const api={IDENT,spinPoint,rollBy,curveThrow,itemPos,power,goldRoll,total,FLIGHT,restPos,throwLanding,assist,spinTurn,spinDir,flightPos,ringScale,ringBonus,PIVOT,buildMask,judge,scoreFor,isFever,collect,scissorX,ropeHit,stageParams,pose,toScreen,toImage};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Logic=api;
 })(globalThis);
