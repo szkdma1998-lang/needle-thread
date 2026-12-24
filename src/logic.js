@@ -42,8 +42,19 @@ function judge(m,x,y,target,r){
   if(d<Math.min(r,o.max*.5))return{result:'body',precision:0};
   return{result:'success',precision:Math.min(1,d/o.max)};
 }
-const scoreFor=(precision,combo)=>50+Math.round(precision*100)+Math.min(combo-1,10)*20;
-function stageParams(n){const k=n-1;return{
+const isFever=combo=>combo>=5;
+const scoreFor=(precision,combo,timeRatio=0)=>(50+Math.round(precision*100)+Math.min(combo-1,10)*20+Math.round(timeRatio*50))*(isFever(combo)?2:1);
+// ボタン5個で糸が1つ回復(最大3)
+function collect(buttons,lives){if(buttons+1<5)return{buttons:buttons+1,lives,healed:false};
+  return{buttons:0,lives:Math.min(3,lives+1),healed:lives<3}}
+// 横切るはさみのx座標。画面の外まで往復する
+const scissorX=(p,t,w)=>w/2-Math.cos(t*p.cutSpeed)*w*.62;
+function ropeHit(pts,cx,cy,r){for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy;
+  const k=l?Math.max(0,Math.min(1,((cx-a.x)*dx+(cy-a.y)*dy)/l)):0;if(Math.hypot(a.x+dx*k-cx,a.y+dy*k-cy)<=r)return true}return false}
+function stageParams(n){const k=n-1,stitches=n%3===0?(n<9?2:3):1;return{
+  stitches, time:Math.max(6,14-.5*k)+3*(stitches-1),
+  wind:n>=4&&(n%3===1||(n>=12&&n%4===0))?Math.min(60,30+3*(n-4)):0,
+  scissors:n>=5&&(n%3===2||(n>=12&&n%2===0)), cutSpeed:Math.min(1.6,1.05+.03*k),
   scale:Math.max(.6,1-.035*k), sway:Math.min(60,9*k), speed:Math.min(2.1,.8+.07*k),
   rot:n<3?0:Math.min(.25,.03*(n-2)), bob:n<5?0:Math.min(26,5*(n-4))};}
 function pose(p,t,v){
@@ -55,6 +66,6 @@ function toScreen(p,x,y){const a=(x-PIVOT.x)*p.s,b=(y-PIVOT.y)*p.s,c=Math.cos(p.
   return{x:p.x+a*c-b*s,y:p.y+a*s+b*c}}
 function toImage(p,x,y){const a=x-p.x,b=y-p.y,c=Math.cos(p.rot),s=Math.sin(p.rot);
   return{x:(a*c+b*s)/p.s+PIVOT.x,y:(-a*s+b*c)/p.s+PIVOT.y}}
-const api={PIVOT,buildMask,judge,scoreFor,stageParams,pose,toScreen,toImage};
+const api={PIVOT,buildMask,judge,scoreFor,isFever,collect,scissorX,ropeHit,stageParams,pose,toScreen,toImage};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Logic=api;
 })(globalThis);
