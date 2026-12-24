@@ -1,4 +1,5 @@
 import {readFileSync as r,writeFileSync as w} from 'node:fs';
-const u=p=>new URL(p,import.meta.url);
-const html=r(u('src/game.html'),'utf8').replace('/*APP*/',()=>r(u('src/app.js'),'utf8')).replace('/*LOGIC*/',()=>r(u('src/logic.js'),'utf8')).replace('/*BGM*/',()=>r(u('src/bgm.mp3')).toString('base64')).replace('/*IMAGE*/',()=>'data:image/webp;base64,'+r(u('src/needle.webp')).toString('base64'));
+const u=p=>new URL(p,import.meta.url),t=p=>r(u(p),'utf8'),b=p=>r(u(p)).toString('base64');
+const html=t('src/game.html').replace('/*APP*/',()=>t('src/app.js')).replace('/*LOGIC*/',()=>t('src/logic.js')).replace('/*BGM*/',()=>b('src/bgm.mp3'))
+  .replace('/*NEEDLES*/',()=>[1,2,3,4].map(i=>`'data:image/webp;base64,${b(`src/needle-${i}.webp`)}'`).join(','));
 w(u('index.html'),html);console.log('index.html',html.length);
