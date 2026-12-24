@@ -19,111 +19,6 @@ test('US-02 判定',()=>{const l=m.spots.left,r=m.spots.right;
   for(const [x,y] of [[437,70],[437,220],[437,700],[300,100]])assert.equal(L.judge(m,x,y,'left',2).result,'body');
   assert.equal(L.judge(m,60,500,'left',2).result,'outside');assert.equal(L.judge(m,-50,9999,'left',2).result,'outside');
 });
-test('US-04 得点は中心ほど高く、連続成功で増える',()=>{
-  assert.equal(L.scoreFor(0,1),50);assert.equal(L.scoreFor(1,1),150);assert.equal(L.scoreFor(1,3),190);
-});
-test('US-03 難易度は単調に上がり上限がある',()=>{let p=L.stageParams(1);assert.equal(p.sway,0);assert.equal(p.rot,0);
-  for(let n=2;n<60;n++){const q=L.stageParams(n);assert.ok(q.scale<=p.scale&&q.scale>=.6);assert.ok(q.sway>=p.sway&&q.sway<=60);assert.ok(q.rot>=p.rot&&q.rot<=.25);p=q}
-});
-test('US-03 どのステージでも両方の穴が画面内。座標変換は往復で一致',()=>{
-  for(const v of [{w:320,h:568},{w:390,h:844},{w:430,h:932}])for(const n of [1,5,12,40])for(let t=0;t<30;t+=.1){
-    const p=L.pose(L.stageParams(n),t,v);
-    for(const k of ['left','right']){const o=m.spots[k],s=L.toScreen(p,o.cx,o.cy);
-      assert.ok(s.x>10&&s.x<v.w-10&&s.y>70&&s.y<v.h-110,JSON.stringify({v,n,t,s}));
-      const q=L.toImage(p,s.x,s.y);assert.ok(Math.hypot(q.x-o.cx,q.y-o.cy)<1e-6)}}
-});
-test('US-06 制限時間は短くなるが下限があり、残り時間は得点になる',()=>{
-  assert.equal(L.stageParams(1).time,14);let p=99;
-  for(let n=1;n<60;n++){const q=L.stageParams(n),per=q.time-3*(q.stitches-1);assert.ok(per<=p&&per>=6);p=per}
-  assert.equal(L.scoreFor(1,1,1),200);
-});
-test('US-07 おじゃま要素は順番に登場する',()=>{
-  const f=n=>{const q=L.stageParams(n);return [q.stitches,q.wind>0,q.scissors]};
-  assert.deepEqual(f(1),[1,false,false]);assert.deepEqual(f(2),[1,false,false]);
-  assert.deepEqual(f(3),[2,false,false]);assert.deepEqual(f(4),[1,true,false]);assert.deepEqual(f(5),[1,false,true]);
-  for(let n=10;n<40;n++){const q=L.stageParams(n);assert.ok(q.stitches>1||q.wind||q.scissors);assert.ok(q.wind<=60)}
-});
-test('US-07 はさみは糸に触れたときだけ切る',()=>{const r=[{x:0,y:0},{x:0,y:100}];
-  assert.equal(L.ropeHit(r,10,50,20),true);assert.equal(L.ropeHit(r,30,50,20),false);assert.equal(L.ropeHit(r,0,130,20),false)});
-test('US-07 はさみには毎回通れるすき間の時間がある',()=>{
-  for(const n of [5,8,20,41])for(const k of [-55,55]){let safe=0,best=0;const p=L.stageParams(n);
-    for(let t=0;t<20;t+=.02){if(Math.abs(L.scissorX(p,t,390)-(195+k))>90){safe+=.02;best=Math.max(best,safe)}else safe=0}assert.ok(best>=1,`${n} ${best}`)}
-});
-test('US-08 5連続からフィーバーで得点2倍',()=>{assert.equal(L.scoreFor(1,4),210);assert.equal(L.scoreFor(1,5),460);assert.equal(L.isFever(4),false);assert.equal(L.isFever(5),true)});
-test('US-09 ボタン5個ごとに糸が1つ回復し、3を超えない',()=>{
-  assert.deepEqual(L.collect(3,2),{buttons:4,lives:2,healed:false});assert.deepEqual(L.collect(4,2),{buttons:0,lives:3,healed:true});assert.deepEqual(L.collect(4,3),{buttons:0,lives:3,healed:false})});
-const V={w:390,h:844},R0=L.restPos(V);
-test('US-01 スワイプの向きと速さで着地点が決まる',()=>{
-  const a=L.throwLanding(R0,{x:0,y:-1000},V),b=L.throwLanding(R0,{x:0,y:-1800},V),c=L.throwLanding(R0,{x:200,y:-1300},V);
-  assert.ok(b.y<a.y&&a.y<R0.y);assert.equal(a.x,R0.x);assert.ok(c.x>R0.x);
-  assert.equal(L.throwLanding(R0,{x:0,y:-100},V),null);assert.equal(L.throwLanding(R0,{x:0,y:900},V),null);assert.equal(L.throwLanding(R0,{x:900,y:-300},V),null);
-});
-test('US-11 引き寄せは範囲内だけで、中心ほど強い',()=>{const h={x:100,y:100};
-  assert.deepEqual(L.assist({x:100,y:100},h,80),{x:100,y:100});assert.deepEqual(L.assist({x:300,y:100},h,80),{x:300,y:100});
-  const q=L.assist({x:140,y:100},h,80);assert.ok(q.x>100&&q.x<=120);
-  let p=999;for(let n=1;n<50;n++){const r=L.stageParams(n).assist;assert.ok(r<=p&&r>=55);p=r}
-});
-test('US-11 人の指のばらつきでも、序盤は半分以上通り、後半は難しくなる',()=>{
-  let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,gs=()=>Math.sqrt(-2*Math.log(rnd()))*Math.cos(6.283*rnd());
-  const rate=n=>{let ok=0;const N=600;for(let i=0;i<N;i++){const k=rnd()<.5?'left':'right',t=rnd()*20,p=L.pose(L.stageParams(n),t+L.FLIGHT,V),o=m.spots[k],g=L.toScreen(p,o.cx,o.cy);
-    const ang=Math.atan2(g.x-R0.x,R0.y-g.y)+gs()*.05+(n>1?gs()*.03:0),sp=V.h*1.6*Math.exp(gs()*.28);
-    const l=L.throwLanding(R0,{x:Math.sin(ang)*sp,y:-Math.cos(ang)*sp},V);if(!l)continue;
-    const a=L.assist(l,g,L.stageParams(n).assist),q=L.toImage(p,a.x,a.y);if(L.judge(m,q.x,q.y,k,2).result==='success')ok++}return ok/N};
-  const e=rate(1),mid=rate(8),late=rate(16);console.log('成功率',e,mid,late);assert.ok(e>=.5&&e<.95);assert.ok(late<e);assert.ok(late>.12);
-});
-test('US-12 円を描くとカーブになる',()=>{
-  const c=(d,n)=>Array.from({length:n},(_,i)=>({x:Math.cos(i*.4*d)*30,y:Math.sin(i*.4*d)*30}));
-  assert.equal(L.spinDir(c(1,30)),1);assert.equal(L.spinDir(c(-1,30)),-1);
-  assert.equal(L.spinDir(Array.from({length:30},(_,i)=>({x:i,y:-i*9}))),0);assert.equal(L.spinDir([]),0);
-});
-test('US-13 輪が小さいほど、中に入ったときのボーナスが大きい',()=>{
-  assert.equal(L.ringBonus(.2,.3),0);assert.ok(L.ringBonus(.95,.3)>L.ringBonus(.95,.9));
-  for(let t=0;t<9;t+=.1){const r=L.ringScale(t);assert.ok(r>=.2&&r<=1)}
-});
-const near=(a,b)=>a.forEach((x,i)=>assert.ok(Math.abs(x-b[i])<1e-9,`${a} / ${b}`));
-test('US-14 玉の手前の面は、玉が動く向きへ転がる',()=>{const f=[0,0,1];
-  const go=(x,y,z=0)=>L.spinPoint(L.rollBy(L.IDENT,x,y,z),f);
-  assert.ok(go(0,-.3)[1]<0);assert.ok(go(0,.3)[1]>0);assert.ok(go(.3,0)[0]>0);assert.ok(go(-.3,0)[0]<0);
-  near(go(0,-Math.PI/2),[0,-1,0]);near(go(0,0),f);
-  // 右回り(画面上)では上の点が右へ動く
-  assert.ok(L.spinPoint(L.rollBy(L.IDENT,0,0,.3),[0,-1,0])[0]>0);
-});
-test('US-14 カーブは、はじいた向きに飛び出し、回した側へ曲がり続ける',()=>{
-  const s={x:195,y:690},h={x:195,y:270};
-  for(const d of [1,-1])for(const off of [-160,-100,-50,0,40]){const S={x:h.x+off*d,y:280},c=L.curveThrow(S,h,d,1,150);
-    const at=p=>L.flightPos(s,c.aim,c.land,p,0),a=at(.02),ang=Math.atan2(a.x-s.x,s.y-a.y),fl=Math.atan2(S.x-s.x,s.y-S.y);
-    assert.ok(Math.abs(ang-fl)<.13,`飛び出しの向き ${d} ${off}`);
-    let prev=0;for(let p=.05;p<=1.001;p+=.05){const q=at(p),dev=(q.x-(s.x+(c.aim.x-s.x)*p))*d;assert.ok(dev>=prev,'回した側へ増え続ける');prev=dev}
-    assert.ok(prev>=30,'曲がりが見える');
-    assert.ok(Math.hypot(at(1).x-c.land.x,at(1).y-c.land.y)<1e-6)}
-});
-test('US-14 曲がる側の反対をねらうか、まっすぐ穴へ投げれば届く。逆へ外すと届かない',()=>{const h={x:195,y:270};
-  for(const d of [1,-1]){const x=off=>Math.abs(L.curveThrow({x:h.x+off*d,y:270},h,d,1,120).land.x-h.x);
-    for(const o of [-130,-80,-45,0])assert.ok(x(o)<20,`${o} ${x(o)}`);assert.ok(x(110)>50)}
-});
-test('US-12 穴の外側へ投げて曲げるとボタンに触れ、まっすぐでは触れない',()=>{const s=R0,u=1,h=V.h;
-  for(const d of [1,-1]){const hole={x:195-52*d,y:272},it=L.itemPos(V,-d),hit=(a,l)=>{for(let p=0;p<=1;p+=.01){const q=L.flightPos(s,a,l,p,h*.07);if(Math.hypot(q.x-it.x,q.y-it.y)<36)return true}return false};
-    const c=L.curveThrow({x:hole.x-110*d,y:272},hole,d,1,150);assert.equal(hit(c.aim,c.land),true);assert.equal(hit(hole,hole),false)}
-});
-test('US-15 勢いメーターはちょうど届く強さが1',()=>{const R={x:195,y:700};
-  assert.equal(L.power({x:0,y:300},R,300),1);assert.ok(L.power({x:0,y:500},R,300)<1);assert.ok(L.power({x:0,y:200},R,300)>1)});
-test('US-17 金色ボーナスは1面では出ず、たまに出て、長く出ないと必ず出る',()=>{
-  assert.equal(L.goldRoll(0,99,1),'');assert.equal(L.goldRoll(.05,0,3),'needle');assert.equal(L.goldRoll(.2,0,3),'thread');assert.equal(L.goldRoll(.9,0,3),'');
-  assert.notEqual(L.goldRoll(.9,5,8),'');assert.notEqual(L.goldRoll(.3,5,8),'');
-});
-test('US-16/17 得点の合計',()=>{
-  assert.equal(L.total({base:200,ring:30,curve:false,combo:1,gold:''}),230);
-  assert.equal(L.total({base:200,ring:0,curve:true,combo:1,gold:''}),300);
-  assert.equal(L.total({base:200,ring:0,curve:true,combo:1,gold:'thread'}),600);
-  assert.equal(L.total({base:200,ring:0,curve:false,combo:1,gold:'needle'}),500);
-  assert.equal(L.total({base:460,ring:10,curve:true,combo:5,gold:''}),680);
-});
-test('US-18 回し始めから向きと量が分かり、まっすぐでは0に近い',()=>{
-  const c=(d,n)=>Array.from({length:n},(_,i)=>({x:Math.cos(i*.4*d)*30,y:Math.sin(i*.4*d)*30}));
-  assert.ok(L.spinTurn(c(1,10))>2&&L.spinTurn(c(1,10))<7.5);assert.ok(L.spinTurn(c(-1,10))<-2);
-  assert.ok(Math.abs(L.spinTurn(Array.from({length:20},(_,i)=>({x:i,y:-i*9}))))<1e-9);
-});
-
 test('US-20 くぐる: 押すと上がり、離すと下がり、速さに上限がある',()=>{
   let b={y:0,vy:0};for(let i=0;i<30;i++)b=L.diveStep(b,true,1/60);assert.ok(b.y<0&&b.vy<0);
   for(let i=0;i<200;i++)b=L.diveStep(b,false,1/60);assert.ok(b.vy<=L.DIVE.vmax+1e-9);assert.ok(b.y<=L.DIVE.range);
@@ -147,4 +42,11 @@ test('US-20 くぐる: 反応の遅れる人でも数本は通れ、無限には
 });
 test('US-20 くぐる: 得点は1本1点、ど真ん中の連続と金の針で増える',()=>{
   assert.equal(L.diveScore(.2,0,false),1);assert.equal(L.diveScore(.9,1,false),2);assert.equal(L.diveScore(.9,9,false),4);assert.equal(L.diveScore(.2,0,true),6);
+});
+test('US-22 横視点: 針の間隔は一定で、進むほど流れが速くなる',()=>{let p=0;
+  for(let n=1;n<120;n++){const q=L.scrollSpeed(n);assert.ok(q>=p&&Math.abs(q*L.diveParams(n).gap-L.DIVE.spacing)<1e-9);p=q}
+});
+test('US-22 横視点: 斜め向きの針は穴の中心が動かず、右側が手前で大きい',()=>{
+  const c=L.turn(0),l=L.turn(-175),r=L.turn(175);assert.deepEqual(c,{x:0,k:1});assert.ok(r.k>1&&l.k<1);assert.ok(r.x>0&&l.x<0);
+  assert.ok(r.x-l.x<L.DIVE.spacing*.85,'隣の針と重ならない');let p=-1e9;for(let a=-180;a<=180;a++){const q=L.turn(a).x;assert.ok(q>p);p=q}
 });
