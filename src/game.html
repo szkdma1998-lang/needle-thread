@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1f5a4c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>針の糸通し</title>
+<style>
+:root{--mat:#1f5a4c;--deep:#123a31;--cream:#fff4dc;--thread:#ff4b3e;--ink:#1c2521}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--mat);color:var(--cream);overscroll-behavior:none;
+ font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#app{position:fixed;inset:0;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#hud{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 10px) 14px 0;display:flex;align-items:center;gap:14px;pointer-events:none;font-weight:700}
+#hud div{line-height:1.15}#hud small{display:block;font-size:12px;font-weight:400}
+#score,#stage{font-size:22px;font-variant-numeric:tabular-nums}
+#lives{margin-left:auto;display:flex;gap:5px}
+#lives i{width:18px;height:18px;border-radius:50%;background:repeating-linear-gradient(35deg,var(--thread) 0 3px,#c92f28 3px 5px)}
+#lives i.off{background:none;border:2px dashed rgba(255,244,220,.6)}
+#mute{pointer-events:auto;min-width:44px;height:44px;border:0;border-radius:12px;background:var(--deep);color:var(--cream);font:700 12px/1.2 inherit;font-family:inherit;padding:0 10px}
+#hint{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 22px);text-align:center;pointer-events:none;font-weight:700;font-size:16px}
+#hint span{display:inline-block;background:var(--deep);padding:9px 16px;border-radius:12px}
+#msg{position:absolute;left:0;right:0;top:56%;text-align:center;pointer-events:none;font-size:34px;font-weight:800;opacity:0;-webkit-text-stroke:6px var(--deep);paint-order:stroke fill}
+#msg.on{animation:pop 1s ease-out}
+#msg small{display:block;font-size:18px}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1.08)}25%,75%{opacity:1;transform:none}100%{opacity:0}}
+.sheet{position:absolute;left:0;right:0;bottom:0;padding:26px 24px calc(env(safe-area-inset-bottom) + 26px);background:var(--cream);color:var(--ink);border-radius:24px 24px 0 0;text-align:center}
+.sheet::before{content:"";position:absolute;left:18px;right:18px;top:9px;border-top:3px dashed var(--thread)}
+.sheet h1{font-size:32px;line-height:1.25}.sheet p{margin-top:8px;font-size:15px;line-height:1.65}
+.big{font-size:52px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.go{margin-top:16px;width:100%;max-width:340px;min-height:56px;border:0;border-radius:16px;background:#c92f28;color:#fff;font:800 20px inherit;font-family:inherit;font-size:20px;font-weight:800}
+.go:active{transform:translateY(2px)}
+button:focus-visible{outline:3px solid #1b74e8;outline-offset:3px}
+[hidden]{display:none!important}
+@media(max-height:620px){.sheet h1{font-size:26px}.sheet p{font-size:14px;line-height:1.5}}
+@media(prefers-reduced-motion:reduce){#msg.on{animation-timing-function:steps(1,start)}}
+</style></head><body>
+<div id="app"><canvas id="c" aria-label="糸を針の穴に通すゲーム画面"></canvas>
+<div id="hud" hidden><div><small>ステージ</small><span id="stage">1</span></div><div><small>得点</small><span id="score">0</span></div>
+<div id="lives" role="img"></div><button id="mute" type="button"></button></div>
+<div id="hint" hidden><span></span></div><div id="msg" role="status"></div>
+<section class="sheet" id="title"><h1>針の糸通し</h1><p>指で糸を動かし、腕と頭のすき間へ。<br>光っている穴に合わせて、指を離そう。</p><p id="bestT"></p><button class="go" id="start" type="button">はじめる</button></section>
+<section class="sheet" id="over" hidden><p id="rank"></p><div class="big" id="final"></div><p id="detail"></p><button class="go" id="again" type="button">もう一度</button></section>
+</div>
+<script>/*LOGIC*/</script>
+<script>
+'use strict';
+const L=Logic,$=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const store={get(k){try{return localStorage.getItem('needle-thread:'+k)}catch{return null}},set(k,v){try{localStorage.setItem('needle-thread:'+k,v)}catch{}}};
+const v={w:0,h:0},LIFT=80,N=26;
+let mask,sprite,glow={},state='title',stage=1,score=0,lives=3,combo=0,passed=0,best=+store.get('best')||0,muted=store.get('muted')==='1';
+let par=L.stageParams(1),target='left',t=0,cur,phaseT=0,result=null,pid=null,shake=0;
+const tip={x:0,y:0,vx:0,vy:0,gx:0,gy:0};let rope=[];
+
+function resize(){v.w=innerWidth;v.h=innerHeight;const d=Math.min(devicePixelRatio||1,2.5);cv.width=v.w*d;cv.height=v.h*d;g.setTransform(d,0,0,d,0,0);
+  cancelDrag();if(state!=='success')resetTip(true)}
+function resetTip(hard){tip.gx=v.w*.5;tip.gy=v.h*.66;if(hard){tip.x=tip.gx;tip.y=tip.gy;tip.vx=tip.vy=0;rope=Array.from({length:N},(_,i)=>({x:tip.x+Math.sin(i*.5)*5,y:tip.y+i*v.h*.03,px:tip.x,py:tip.y+i*v.h*.03}))}}
+
+function prepare(img){
+  const w=img.naturalWidth,h=img.naturalHeight,c=document.createElement('canvas');c.width=w;c.height=h;
+  const q=c.getContext('2d',{willReadFrequently:true});q.drawImage(img,0,0);
+  const im=q.getImageData(0,0,w,h),p=im.data;mask=L.buildMask(p,w,h);const lb=mask.label;
+  // 白背景を透明にし、輪郭2pxの白にじみを除く
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,k=i*4;if(lb[i]){p[k+3]=0;continue}
+    let near=false;for(let b=-2;b<=2&&!near;b++)for(let a=-2;a<=2;a++){const X=x+a,Y=y+b;if(X>=0&&Y>=0&&X<w&&Y<h&&lb[Y*w+X]){near=true;break}}
+    if(near){const m=Math.min(p[k],p[k+1],p[k+2]),a=Math.max(0,Math.min(1,(250-m)/110));
+      if(a<1){p[k+3]=a*255;for(let j=0;j<3;j++)p[k+j]=a>.05?Math.max(0,(p[k+j]-(1-a)*255)/a):0}}
+    if(y>1141||(y>1128&&Math.abs(x-437)>(1142-y)*.3+2))p[k+3]=0}
+  q.putImageData(im,0,0);sprite=c;
+  for(const k in mask.holes){const o=mask.holes[k],e=document.createElement('canvas');e.width=w;e.height=200;const z=e.getContext('2d');
+    z.fillStyle='#ffe27a';for(const i of o.cells)z.fillRect(i%w,i/w|0,1,1);glow[k]=e}
+}
+
+let ac;function beep(f,d=.12,type='triangle',at=0,vol=.16){if(muted)return;try{ac=ac||new(window.AudioContext||webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+  const o=ac.createOscillator(),a=ac.createGain(),s=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,s);a.gain.setValueAtTime(vol,s);a.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(a).connect(ac.destination);o.start(s);o.stop(s+d)}catch{}}
+function say(a,b=''){const m=$('msg');m.textContent=a;if(b){const s=document.createElement('small');s.textContent=b;m.append(s)}m.classList.remove('on');void m.offsetWidth;m.classList.add('on')}
+function hud(){$('stage').textContent=stage;$('score').textContent=score;$('lives').innerHTML=[0,1,2].map(i=>`<i class="${i<lives?'':'off'}"></i>`).join('');$('lives').setAttribute('aria-label','残り'+lives+'回');
+  $('hint').firstChild.textContent=(target==='left'?'左':'右')+'の穴に合わせて、指を離す'}
+function muteUI(){$('mute').textContent=muted?'音 オフ':'音 オン';$('mute').setAttribute('aria-pressed',String(!muted))}
+function titleBest(){$('bestT').textContent=best?'最高記録 '+best+'点':''}
+
+function begin(){stage=1;score=0;lives=3;combo=0;passed=0;$('title').hidden=$('over').hidden=true;$('hud').hidden=$('hint').hidden=false;beep(520);next()}
+function next(){par=L.stageParams(stage);target=stage===1?'left':stage===2?'right':Math.random()<.5?'left':'right';state='aim';result=null;t=Math.random()*(stage>1?6:0);resetTip(true);hud()}
+function end(){state='over';const rec=score>best;if(rec){best=score;store.set('best',best)}
+  $('hud').hidden=$('hint').hidden=true;$('over').hidden=false;$('final').textContent=score+'点';$('rank').textContent=rec?'最高記録を更新！':'最高記録 '+best+'点';$('detail').textContent='糸を通した回数 '+passed+'回'}
+function release(){
+  const q=L.toImage(cur,tip.x,tip.y);result=L.judge(mask,q.x,q.y,target,2/cur.s);phaseT=0;
+  if(result.result==='outside'){resetTip();say('穴に合わせてね');return}
+  if(result.result==='success'){combo++;passed++;const add=L.scoreFor(result.precision,combo);score+=add;state='success';result.at=q;
+    say(result.precision>.8?'ど真ん中！':'通った！','+'+add+(combo>1?'　'+combo+'連続':''));[660,880,1175].forEach((f,i)=>beep(f,.18,'triangle',i*.08));navigator.vibrate?.(25)}
+  else{combo=0;lives--;state='miss';shake=calm?0:1;say(result.result==='wrong'?'逆の穴！':'はずれ！');beep(170,.28,'sawtooth',0,.09);navigator.vibrate?.([40,40,40])}
+  hud()}
+
+const aimAt=e=>{tip.gx=Math.max(4,Math.min(v.w-4,e.clientX));tip.gy=Math.max(4,e.clientY-LIFT)};
+function cancelDrag(){pid=null}
+cv.addEventListener('pointerdown',e=>{if(state!=='aim'||pid!==null)return;e.preventDefault();pid=e.pointerId;try{cv.setPointerCapture(pid)}catch{}aimAt(e)});
+cv.addEventListener('pointermove',e=>{if(e.pointerId===pid)aimAt(e)});
+cv.addEventListener('pointerup',e=>{if(e.pointerId!==pid)return;pid=null;if(state==='aim')release()});
+cv.addEventListener('pointercancel',e=>{if(e.pointerId===pid){pid=null;resetTip()}});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+$('start').onclick=$('again').onclick=begin;
+$('mute').onclick=()=>{muted=!muted;store.set('muted',muted?'1':'0');muteUI();beep(700)};
+addEventListener('resize',resize);
+
+function step(dt){
+  phaseT+=dt;if(state==='aim'||state==='title')t+=dt;
+  if(state==='success'){const p=L.toScreen(cur,result.at.x,result.at.y);tip.x=p.x;tip.y=p.y;if(phaseT>1.25){stage++;next()}}
+  else{ if(state==='miss'&&phaseT>1){if(lives<=0){end()}else{state='aim';result=null;resetTip()}}
+    if(state==='miss'){tip.gy=Math.min(v.h*.75,tip.gy+dt*160)}
+    const k=pid!==null?620:120,d=pid!==null?46:15;tip.vx+=((tip.gx-tip.x)*k-tip.vx*d)*dt;tip.vy+=((tip.gy-tip.y)*k-tip.vy*d)*dt;tip.x+=tip.vx*dt;tip.y+=tip.vy*dt}
+  shake=Math.max(0,shake-dt*2.5);
+  const seg=v.h*.03;for(let i=1;i<N;i++){const p=rope[i],x=p.x,y=p.y;p.x+=(p.x-p.px)*.95;p.y+=(p.y-p.py)*.95+1100*dt*dt;p.px=x;p.py=y}
+  for(let j=0;j<14;j++){rope[0].x=tip.x;rope[0].y=tip.y;for(let i=1;i<N;i++){const a=rope[i-1],b=rope[i],dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy)||1,f=(l-seg)/l;if(i===1){b.x-=dx*f;b.y-=dy*f}else{a.x+=dx*f/2;a.y+=dy*f/2;b.x-=dx*f/2;b.y-=dy*f/2}}}
+}
+function strand(pts){if(pts.length<2)return;const path=()=>{g.beginPath();g.moveTo(pts[0].x,pts[0].y);for(let i=1;i<pts.length-1;i++)g.quadraticCurveTo(pts[i].x,pts[i].y,(pts[i].x+pts[i+1].x)/2,(pts[i].y+pts[i+1].y)/2);const e=pts[pts.length-1];g.lineTo(e.x,e.y)};
+  g.lineCap=g.lineJoin='round';g.setLineDash([]);path();g.strokeStyle='#7d1713';g.lineWidth=6;g.stroke();path();g.strokeStyle='#ff4b3e';g.lineWidth=4;g.stroke();
+  path();g.setLineDash([2,5]);g.strokeStyle='#ffa79a';g.lineWidth=1.6;g.stroke();g.setLineDash([])}
+function mat(){g.fillStyle='#1f5a4c';g.fillRect(0,0,v.w,v.h);const s=v.w/13;for(let i=0;i*s<Math.max(v.w,v.h);i++){g.strokeStyle=i%5?'rgba(255,244,220,.07)':'rgba(255,244,220,.2)';g.lineWidth=1;g.beginPath();const a=Math.round(i*s)+.5;g.moveTo(a,0);g.lineTo(a,v.h);g.moveTo(0,a);g.lineTo(v.w,a);g.stroke()}}
+function draw(){
+  mat();
+  if(state==='title'||state==='over'){const s=Math.min(v.h*.6/1168,v.w/420);cur={x:v.w/2,y:v.h*.045+105*s,s,rot:calm?0:Math.sin(t*1.2)*.04}}
+  else if(state==='aim'||!cur)cur=L.pose(par,t,v);
+  const sx=Math.sin(shake*40)*shake*7,place=()=>{g.translate(cur.x+sx,cur.y);g.rotate(cur.rot);g.scale(cur.s,cur.s);g.translate(-L.PIVOT.x,-L.PIVOT.y)};
+  // 通った糸は腕の後ろを回って外へ出る
+  if(state==='success'){const f=Math.min(1,phaseT/.55),e=1-(1-f)**3,o=result.at,dir=target==='left'?-1:1,n=24,pts=[];
+    for(let i=0;i<=n*e;i++){const a=i/n,p=L.toScreen(cur,o.x+dir*(a*70+Math.sin(a*7)*16),o.y-a*165+Math.sin(a*3.1)*18);pts.push(p)}strand(pts)}
+  g.save();place();g.drawImage(sprite,0,0);
+  if(state==='aim'){g.globalAlpha=calm?.8:.72+.2*Math.sin(performance.now()/220);g.drawImage(glow[target],0,0);g.globalAlpha=1}
+  g.restore();
+  if(state==='title'||state==='over')return;
+  let pts=rope.map(p=>({x:p.x,y:p.y}));
+  if(state==='miss'){const b=Math.max(0,1-phaseT);pts=pts.map((p,i)=>({x:p.x+Math.sin(i*1.9+phaseT*12)*13*b*Math.max(0,1-i/9),y:p.y}))}
+  strand(pts);
+  if(state!=='success'){g.beginPath();g.arc(pts[0].x,pts[0].y,3.2,0,7);g.fillStyle='#fff4dc';g.fill()}
+}
+let last=0;function frame(now){let dt=Math.min(.05,(now-last)/1000||0);last=now;while(dt>0){const d=Math.min(dt,1/90);step(d);dt-=d}draw();requestAnimationFrame(frame)}
+const img=new Image();img.onload=()=>{prepare(img);resize();muteUI();titleBest();requestAnimationFrame(frame)};
+img.onerror=()=>{$('bestT').textContent='針の画像を読み込めませんでした。ページを開き直してください。';$('start').disabled=true};
+img.src='/*IMAGE*/';
+</script></body></html>
