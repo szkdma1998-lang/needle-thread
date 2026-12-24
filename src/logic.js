@@ -85,6 +85,19 @@ function spinDir(pts){let sum=0,pa=null,l=pts[0];
 const flightPos=(s,e,p,bow,lift)=>({x:s.x+(e.x-s.x)*p+(p>0?bow*Math.sin(Math.PI*p):0),y:s.y+(e.y-s.y)*p-(p>0?lift*Math.sin(Math.PI*p):0)});
 const ringScale=t=>.6+.4*Math.cos(t*3.2);
 const ringBonus=(precision,ring)=>1-precision<=ring?Math.round((1-ring)*75):0;
-const api={FLIGHT,restPos,throwLanding,assist,spinDir,flightPos,ringScale,ringBonus,PIVOT,buildMask,judge,scoreFor,isFever,collect,scissorX,ropeHit,stageParams,pose,toScreen,toImage};
+// ---- 玉の回転(3x3行列)。手前の面が動く向き(dx,dy)へ転がり、dz は画面上の右回り ----
+const IDENT=[1,0,0,0,1,0,0,0,1];
+const spinPoint=(m,p)=>[m[0]*p[0]+m[1]*p[1]+m[2]*p[2],m[3]*p[0]+m[4]*p[1]+m[5]*p[2],m[6]*p[0]+m[7]*p[1]+m[8]*p[2]];
+function rollBy(m,dx,dy,dz=0){const a=Math.hypot(dx,dy,dz);if(a<1e-9)return m;
+  const x=-dy/a,y=dx/a,z=dz/a,c=Math.cos(a),s=Math.sin(a),k=1-c,
+  r=[c+x*x*k,x*y*k-z*s,x*z*k+y*s,y*x*k+z*s,c+y*y*k,y*z*k-x*s,z*x*k-y*s,z*y*k+x*s,c+z*z*k],o=[];
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++)o.push(r[i*3]*m[j]+r[i*3+1]*m[3+j]+r[i*3+2]*m[6+j]);return o}
+// 右回りは一度左へふくらみ、右へ曲がって穴へ向かう
+const curveBow=(spin,u)=>spin?-spin*95*u:0;
+const power=(land,rest,holeY)=>(rest.y-land.y)/(rest.y-holeY);
+function goldRoll(rnd,since,stage){if(stage<2)return'';if(rnd<.12)return'needle';if(rnd<.28)return'thread';
+  return since>=5?(rnd<.6?'thread':'needle'):''}
+const total=o=>(o.base+(o.ring+(o.curve?100:0))*(isFever(o.combo)?2:1))*(o.gold==='thread'?2:1)+(o.gold==='needle'?300:0);
+const api={IDENT,spinPoint,rollBy,curveBow,power,goldRoll,total,FLIGHT,restPos,throwLanding,assist,spinDir,flightPos,ringScale,ringBonus,PIVOT,buildMask,judge,scoreFor,isFever,collect,scissorX,ropeHit,stageParams,pose,toScreen,toImage};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Logic=api;
 })(globalThis);

@@ -83,3 +83,28 @@ test('US-13 輪が小さいほど、中に入ったときのボーナスが大�
   assert.equal(L.ringBonus(.2,.3),0);assert.ok(L.ringBonus(.95,.3)>L.ringBonus(.95,.9));
   for(let t=0;t<9;t+=.1){const r=L.ringScale(t);assert.ok(r>=.2&&r<=1)}
 });
+const near=(a,b)=>a.forEach((x,i)=>assert.ok(Math.abs(x-b[i])<1e-9,`${a} / ${b}`));
+test('US-14 玉の手前の面は、玉が動く向きへ転がる',()=>{const f=[0,0,1];
+  const go=(x,y,z=0)=>L.spinPoint(L.rollBy(L.IDENT,x,y,z),f);
+  assert.ok(go(0,-.3)[1]<0);assert.ok(go(0,.3)[1]>0);assert.ok(go(.3,0)[0]>0);assert.ok(go(-.3,0)[0]<0);
+  near(go(0,-Math.PI/2),[0,-1,0]);near(go(0,0),f);
+  // 右回り(画面上)では上の点が右へ動く
+  assert.ok(L.spinPoint(L.rollBy(L.IDENT,0,0,.3),[0,-1,0])[0]>0);
+});
+test('US-14 右回りは右へ、左回りは左へ曲がりながら進む',()=>{const s={x:0,y:500},e={x:0,y:100};
+  for(const d of [1,-1]){const q=[.4,.5,.6].map(p=>L.flightPos(s,e,p,L.curveBow(d,1),0).x);assert.ok((q[0]-2*q[1]+q[2])*d>0)}
+  assert.equal(L.curveBow(0,1),0);
+});
+test('US-15 勢いメーターはちょうど届く強さが1',()=>{const R={x:195,y:700};
+  assert.equal(L.power({x:0,y:300},R,300),1);assert.ok(L.power({x:0,y:500},R,300)<1);assert.ok(L.power({x:0,y:200},R,300)>1)});
+test('US-17 金色ボーナスは1面では出ず、たまに出て、長く出ないと必ず出る',()=>{
+  assert.equal(L.goldRoll(0,99,1),'');assert.equal(L.goldRoll(.05,0,3),'needle');assert.equal(L.goldRoll(.2,0,3),'thread');assert.equal(L.goldRoll(.9,0,3),'');
+  assert.notEqual(L.goldRoll(.9,5,8),'');assert.notEqual(L.goldRoll(.3,5,8),'');
+});
+test('US-16/17 得点の合計',()=>{
+  assert.equal(L.total({base:200,ring:30,curve:false,combo:1,gold:''}),230);
+  assert.equal(L.total({base:200,ring:0,curve:true,combo:1,gold:''}),300);
+  assert.equal(L.total({base:200,ring:0,curve:true,combo:1,gold:'thread'}),600);
+  assert.equal(L.total({base:200,ring:0,curve:false,combo:1,gold:'needle'}),500);
+  assert.equal(L.total({base:460,ring:10,curve:true,combo:5,gold:''}),680);
+});
