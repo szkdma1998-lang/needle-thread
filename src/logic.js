@@ -54,7 +54,7 @@ function ropeHit(pts,cx,cy,r){for(let i=0;i<pts.length-1;i++){const a=pts[i],b=p
 function stageParams(n){const k=n-1,stitches=n%3===0?(n<9?2:3):1;return{
   stitches, time:Math.max(6,14-.5*k)+3*(stitches-1),
   wind:n>=4&&(n%3===1||(n>=12&&n%4===0))?Math.min(60,30+3*(n-4)):0,
-  scissors:n>=5&&(n%3===2||(n>=12&&n%2===0)), cutSpeed:Math.min(1.6,1.05+.03*k),
+  scissors:n>=5&&(n%3===2||(n>=12&&n%2===0)), assist:Math.max(100,185-6*k), cutSpeed:Math.min(1.6,1.05+.03*k),
   scale:Math.max(.6,1-.035*k), sway:Math.min(60,9*k), speed:Math.min(2.1,.8+.07*k),
   rot:n<3?0:Math.min(.25,.03*(n-2)), bob:n<5?0:Math.min(26,5*(n-4))};}
 function pose(p,t,v){
@@ -66,6 +66,25 @@ function toScreen(p,x,y){const a=(x-PIVOT.x)*p.s,b=(y-PIVOT.y)*p.s,c=Math.cos(p.
   return{x:p.x+a*c-b*s,y:p.y+a*s+b*c}}
 function toImage(p,x,y){const a=x-p.x,b=y-p.y,c=Math.cos(p.rot),s=Math.sin(p.rot);
   return{x:(a*c+b*s)/p.s+PIVOT.x,y:(-a*s+b*c)/p.s+PIVOT.y}}
-const api={PIVOT,buildMask,judge,scoreFor,isFever,collect,scissorX,ropeHit,stageParams,pose,toScreen,toImage};
+// ---- 投げる操作 ----
+const FLIGHT=.62;
+const restPos=v=>({x:v.w/2,y:v.h*.82});
+// 指の速度(px/秒)から着地点を求める。弱い・横向き・下向きは null
+function throwLanding(from,vel,v){const up=-vel.y,sp=Math.hypot(vel.x,vel.y);
+  if(up<v.h*.35||Math.abs(vel.x)>up*1.7)return null;
+  const d=Math.max(.15,Math.min(.8,.5*Math.sqrt(sp/(1.6*v.h))))*v.h, y=restPos(v).y-d*up/sp;
+  return{x:from.x+vel.x/up*(from.y-y),y}}
+// 穴の近くなら中心へ引き寄せる
+function assist(p,hole,r){const dx=p.x-hole.x,dy=p.y-hole.y,d=Math.hypot(dx,dy);
+  if(d>=r)return{x:p.x,y:p.y};const k=d/r;return{x:hole.x+dx*k,y:hole.y+dy*k}}
+// 円を描いた向き 1=右回り -1=左回り 0=なし
+function spinDir(pts){let sum=0,pa=null,l=pts[0];
+  for(const q of pts){const dx=q.x-l.x,dy=q.y-l.y;if(Math.hypot(dx,dy)<4)continue;const a=Math.atan2(dy,dx);
+    if(pa!==null){let d=a-pa;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;sum+=d}pa=a;l=q}
+  return Math.abs(sum)>7.5?Math.sign(sum):0}
+const flightPos=(s,e,p,bow,lift)=>({x:s.x+(e.x-s.x)*p+(p>0?bow*Math.sin(Math.PI*p):0),y:s.y+(e.y-s.y)*p-(p>0?lift*Math.sin(Math.PI*p):0)});
+const ringScale=t=>.6+.4*Math.cos(t*3.2);
+const ringBonus=(precision,ring)=>1-precision<=ring?Math.round((1-ring)*75):0;
+const api={FLIGHT,restPos,throwLanding,assist,spinDir,flightPos,ringScale,ringBonus,PIVOT,buildMask,judge,scoreFor,isFever,collect,scissorX,ropeHit,stageParams,pose,toScreen,toImage};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Logic=api;
 })(globalThis);

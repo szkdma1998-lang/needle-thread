@@ -53,3 +53,33 @@ test('US-07 はさみには毎回通れるすき間の時間がある',()=>{
 test('US-08 5連続からフィーバーで得点2倍',()=>{assert.equal(L.scoreFor(1,4),210);assert.equal(L.scoreFor(1,5),460);assert.equal(L.isFever(4),false);assert.equal(L.isFever(5),true)});
 test('US-09 ボタン5個ごとに糸が1つ回復し、3を超えない',()=>{
   assert.deepEqual(L.collect(3,2),{buttons:4,lives:2,healed:false});assert.deepEqual(L.collect(4,2),{buttons:0,lives:3,healed:true});assert.deepEqual(L.collect(4,3),{buttons:0,lives:3,healed:false})});
+const V={w:390,h:844},R0=L.restPos(V);
+test('US-01 スワイプの向きと速さで着地点が決まる',()=>{
+  const a=L.throwLanding(R0,{x:0,y:-1000},V),b=L.throwLanding(R0,{x:0,y:-1800},V),c=L.throwLanding(R0,{x:200,y:-1300},V);
+  assert.ok(b.y<a.y&&a.y<R0.y);assert.equal(a.x,R0.x);assert.ok(c.x>R0.x);
+  assert.equal(L.throwLanding(R0,{x:0,y:-100},V),null);assert.equal(L.throwLanding(R0,{x:0,y:900},V),null);assert.equal(L.throwLanding(R0,{x:900,y:-300},V),null);
+});
+test('US-11 引き寄せは範囲内だけで、中心ほど強い',()=>{const h={x:100,y:100};
+  assert.deepEqual(L.assist({x:100,y:100},h,80),{x:100,y:100});assert.deepEqual(L.assist({x:300,y:100},h,80),{x:300,y:100});
+  const q=L.assist({x:140,y:100},h,80);assert.ok(q.x>100&&q.x<=120);
+  let p=999;for(let n=1;n<50;n++){const r=L.stageParams(n).assist;assert.ok(r<=p&&r>=55);p=r}
+});
+test('US-11 人の指のばらつきでも、序盤は半分以上通り、後半は難しくなる',()=>{
+  let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647,gs=()=>Math.sqrt(-2*Math.log(rnd()))*Math.cos(6.283*rnd());
+  const rate=n=>{let ok=0;const N=600;for(let i=0;i<N;i++){const k=rnd()<.5?'left':'right',t=rnd()*20,p=L.pose(L.stageParams(n),t+L.FLIGHT,V),o=m.holes[k],g=L.toScreen(p,o.cx,o.cy);
+    const ang=Math.atan2(g.x-R0.x,R0.y-g.y)+gs()*.05+(n>1?gs()*.03:0),sp=V.h*1.6*Math.exp(gs()*.28);
+    const l=L.throwLanding(R0,{x:Math.sin(ang)*sp,y:-Math.cos(ang)*sp},V);if(!l)continue;
+    const a=L.assist(l,g,L.stageParams(n).assist),q=L.toImage(p,a.x,a.y);if(L.judge(m,q.x,q.y,k,2).result==='success')ok++}return ok/N};
+  const e=rate(1),mid=rate(8),late=rate(16);console.log('成功率',e,mid,late);assert.ok(e>=.5&&e<.95);assert.ok(late<e);assert.ok(late>.12);
+});
+test('US-12 円を描くとカーブになり、軌道がふくらむ',()=>{
+  const c=(d,n)=>Array.from({length:n},(_,i)=>({x:Math.cos(i*.4*d)*30,y:Math.sin(i*.4*d)*30}));
+  assert.equal(L.spinDir(c(1,30)),1);assert.equal(L.spinDir(c(-1,30)),-1);
+  assert.equal(L.spinDir(Array.from({length:30},(_,i)=>({x:i,y:-i*9}))),0);assert.equal(L.spinDir([]),0);
+  const s={x:0,y:500},e={x:0,y:100};assert.deepEqual(L.flightPos(s,e,0,90,40),{x:0,y:500});
+  const z=L.flightPos(s,e,1,90,40);assert.ok(Math.abs(z.x)<1e-6&&Math.abs(z.y-100)<1e-6);assert.ok(L.flightPos(s,e,.5,90,40).x>80);
+});
+test('US-13 輪が小さいほど、中に入ったときのボーナスが大きい',()=>{
+  assert.equal(L.ringBonus(.2,.3),0);assert.ok(L.ringBonus(.95,.3)>L.ringBonus(.95,.9));
+  for(let t=0;t<9;t+=.1){const r=L.ringScale(t);assert.ok(r>=.2&&r<=1)}
+});
